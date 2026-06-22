@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spin the Wheel – Colours</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: url('https://i.pinimg.com/474x/73/14/c8/7314c8eac9119a1c81a493b45ad25752.jpg') center/cover fixed no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: 'Quicksand', sans-serif;
+    }
+
+    .container {
+      max-width: 700px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(6px);
+      border-radius: 40px;
+      padding: 30px 25px 40px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.8rem;
+      color: #5c2d91;
+      margin-bottom: 5px;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 10px rgba(92, 45, 145, 0.2);
+    }
+
+    .subhead {
+      font-size: 1rem;
+      color: #222;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      border-radius: 50%;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+      touch-action: none;
+      cursor: pointer;
+      background: #f8f4ff;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 35px solid #ff4d6d;
+      filter: drop-shadow(0 4px 8px rgba(255, 77, 109, 0.5));
+      z-index: 5;
+      pointer-events: none;
+    }
+    .pointer::after {
+      content: '';
+      position: absolute;
+      top: -42px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 16px;
+      background: #ff4d6d;
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(255, 77, 109, 0.3);
+    }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      border: none;
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 700;
+      padding: 16px 45px;
+      border-radius: 60px;
+      letter-spacing: 1px;
+      box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4);
+      transition: all 0.2s;
+      cursor: pointer;
+      margin: 10px 0 20px;
+      touch-action: manipulation;
+      font-family: 'Quicksand', sans-serif;
+    }
+    .spin-btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 12px 28px rgba(108, 92, 231, 0.6);
+    }
+    .spin-btn:active {
+      transform: scale(0.96);
+    }
+    .spin-btn:disabled {
+      opacity: 0.5;
+      transform: scale(0.98);
+      pointer-events: none;
+    }
+
+    .win-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .win-text {
+      font-family: 'Dancing Script', cursive;
+      font-size: 5rem;
+      font-weight: 700;
+      text-shadow: 0 0 30px rgba(0,0,0,0.3), 0 0 60px currentColor;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: rgba(255,255,255,0.2);
+      padding: 0.2em 0.6em;
+      border-radius: 30px;
+      backdrop-filter: blur(4px);
+    }
+    .win-text.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .win-text.hide {
+      opacity: 0;
+      transform: scale(2);
+    }
+
+    #confetti-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 998;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      opacity: 0.9;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(-20px) rotate(0deg) scale(0.5);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(110vh) rotate(720deg) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    .task-text {
+      margin-top: 25px;
+      padding: 20px 20px 0;
+      border-top: 2px dashed #b8a9d4;
+      text-align: left;
+      font-family: 'Quicksand', sans-serif;
+    }
+    .task-text p {
+      font-size: 1.1rem;
+      line-height: 1.6;
+      color: #1a1a2e;
+      font-weight: 500;
+    }
+    .task-text .highlight {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.8rem;
+      color: #6c5ce7;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .task-text .questions {
+      font-size: 0.95rem;
+      background: rgba(108, 92, 231, 0.08);
+      padding: 12px 16px;
+      border-radius: 16px;
+      margin-top: 10px;
+      color: #1a1a2e;
+    }
+    .task-text .questions span {
+      font-weight: 600;
+      color: #5c2d91;
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 20px 15px; }
+      h1 { font-size: 2.2rem; }
+      .spin-btn { font-size: 1.2rem; padding: 14px 30px; }
+      .win-text { font-size: 3.5rem; }
+      .task-text p { font-size: 1rem; }
+      .task-text .highlight { font-size: 1.5rem; }
+      .pointer { top: -8px; border-left-width: 14px; border-right-width: 14px; border-top-width: 26px; }
+      .pointer::after { width: 12px; height: 12px; top: -32px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎡 Spin the Wheel</h1>
+  <div class="subhead">Choose your colour!</div>
+
+  <div class="wheel-wrapper">
+    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+    <div class="pointer"></div>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">🌀 SPIN!</button>
+
+  <div class="task-text">
+    <p>
+      <span class="highlight">✨ Your Creative Challenge</span>
+      <strong>Spin the wheel.</strong> You will have to make a <strong>collage of 6 or 8 photos</strong> of objects of the colour that you get.
+      <br><br>
+      Then either <strong>spontaneously tell stories</strong> related to the photos (you can use these questions below) or <strong>prepare a story in advance</strong> (teacher's discretion).
+    </p>
+    <div class="questions">
+      <span>💡 Story prompts:</span><br>
+      • Where was this photo taken?<br>
+      • Who were you with when you took it?<br>
+      • What happened just before / after?<br>
+      • Why did you choose this object?<br>
+      • How did you feel at that moment?<br>
+      • What colour dominated the scene?<br>
+      • Did anything unexpected happen?<br>
+      • Would you like to go back there?<br>
+      • What would you change if you could?<br>
+      • What sounds or smells do you remember?
+    </div>
+  </div>
+</div>
+
+<div id="confetti-container"></div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-text" id="winText">🎉</div>
+</div>
+
+<script>
+  const COLORS = [
+    { name: 'Red', hex: '#E53935' },
+    { name: 'Orange', hex: '#FB8C00' },
+    { name: 'Yellow', hex: '#FDD835' },
+    { name: 'Green', hex: '#43A047' },
+    { name: 'Blue', hex: '#1E88E5' },
+    { name: 'Indigo', hex: '#3949AB' },
+    { name: 'Violet', hex: '#8E24AA' },
+    { name: 'Pink', hex: '#D81B60' },
+    { name: 'Black', hex: '#000000' },
+    { name: 'White', hex: '#FFFFFF' },
+    { name: 'Grey', hex: '#808080' }
+  ];
+
+  const SEGMENTS = COLORS.length;
+  const PI = Math.PI;
+  const TAU = 2 * PI;
+  const CANVAS_SIZE = 600;
+
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function drawWheel(rotation = 0) {
+    const cx = CANVAS_SIZE / 2;
+    const cy = CANVAS_SIZE / 2;
+    const radius = CANVAS_SIZE * 0.42;
+    const angleStep = TAU / SEGMENTS;
+
+    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+    for (let i = 0; i < SEGMENTS; i++) {
+      const startAngle = rotation + i * angleStep;
+      const endAngle = startAngle + angleStep;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.closePath();
+
+      ctx.fillStyle = COLORS[i].hex;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const midAngle = startAngle + angleStep / 2;
+      const textRadius = radius * 0.68;
+      const x = cx + Math.cos(midAngle) * textRadius;
+      const y = cy + Math.sin(midAngle) * textRadius;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(midAngle + (midAngle > PI/2 ? PI : 0));
+      ctx.font = 'bold 20px Quicksand, sans-serif';
+      if (COLORS[i].hex === '#FFFFFF') {
+        ctx.fillStyle = '#000000';
+        ctx.shadowColor = 'rgba(255,255,255,0.5)';
+        ctx.shadowBlur = 6;
+      } else {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 8;
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(COLORS[i].name, 0, 0);
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, TAU);
+    ctx.fillStyle = '#f8f4ff';
+    ctx.fill();
+    ctx.shadowColor = 'rgba(0,0,0,0.2)';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = '#6c5ce7';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  function launchConfetti() {
+    const container = document.getElementById('confetti-container');
+    container.innerHTML = '';
+    const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff6f91', '#ff9f43', '#a29bfe', '#fd79a8', '#00cec9', '#fdcb6e', '#e17055'];
+    const count = 80;
+
+    for (let i = 0; i < count; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      const size = 6 + Math.random() * 12;
+      piece.style.width = size + 'px';
+      piece.style.height = size + 'px';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.left = Math.random() * 100 + '%';
+      piece.style.top = '-10%';
+      piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      const duration = 2 + Math.random() * 3;
+      const delay = Math.random() * 0.8;
+      piece.style.animationDuration = duration + 's';
+      piece.style.animationDelay = delay + 's';
+      container.appendChild(piece);
+    }
+
+    setTimeout(() => {
+      container.innerHTML = '';
+    }, 5000);
+  }
+
+  let currentRotation = 0;
+  let isSpinning = false;
+  let animationId = null;
+  let spinStartTime = 0;
+  const SPIN_DURATION = 5000;
+  let targetAngle = 0;
+  let startAngle = 0;
+  let soundCtx = null;
+
+  function playTick() {
+    try {
+      if (!soundCtx) soundCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = soundCtx.createOscillator();
+      const gain = soundCtx.createGain();
+      osc.connect(gain);
+      gain.connect(soundCtx.destination);
+      osc.frequency.value = 800 + Math.random() * 400;
+      osc.type = 'sine';
+      gain.gain.value = 0.08;
+      osc.start(soundCtx.currentTime);
+      osc.stop(soundCtx.currentTime + 0.03);
+    } catch (e) {}
+  }
+
+  function getColorFromAngle(rotation) {
+    let angle = -PI/2 - rotation;
+    let a = angle % TAU;
+    if (a < 0) a += TAU;
+    const segAngle = TAU / SEGMENTS;
+    const index = Math.floor(a / segAngle);
+    return COLORS[index] || COLORS[0];
+  }
+
+  function showWin(color) {
+    const winText = document.getElementById('winText');
+    winText.textContent = color.name.toUpperCase();
+    winText.style.color = color.hex;
+    if (color.hex === '#FFFFFF') {
+      winText.style.color = '#000000';
+      winText.style.textShadow = '0 0 30px rgba(255,255,255,0.8), 0 0 60px rgba(255,255,255,0.5)';
+    } else {
+      winText.style.textShadow = `0 0 30px ${color.hex}66, 0 0 60px ${color.hex}44`;
+    }
+    winText.className = 'win-text';
+    void winText.offsetWidth;
+    winText.classList.add('show');
+
+    launchConfetti();
+
+    setTimeout(() => {
+      winText.classList.remove('show');
+      winText.classList.add('hide');
+      setTimeout(() => {
+        winText.className = 'win-text';
+        winText.textContent = '🎉';
+        winText.style.color = '';
+        winText.style.textShadow = '';
+      }, 500);
+    }, 2000);
+  }
+
+  function spinWheel() {
+    if (isSpinning) return;
+    isSpinning = true;
+    document.getElementById('spinBtn').disabled = true;
+
+    const extraSpins = 5 + Math.random() * 5;
+    targetAngle = currentRotation + extraSpins * TAU + Math.random() * TAU;
+    startAngle = currentRotation;
+    spinStartTime = performance.now();
+
+    if (!soundCtx) {
+      try { soundCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+    }
+
+    function animateSpin(now) {
+      const elapsed = now - spinStartTime;
+      const progress = Math.min(elapsed / SPIN_DURATION, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const currentAngle = startAngle + (targetAngle - startAngle) * eased;
+
+      currentRotation = currentAngle;
+      drawWheel(currentAngle);
+
+      if (progress < 1 && Math.random() < 0.3) {
+        playTick();
+      }
+
+      if (progress < 1) {
+        animationId = requestAnimationFrame(animateSpin);
+      } else {
+        currentRotation = targetAngle;
+        drawWheel(targetAngle);
+        const chosen = getColorFromAngle(targetAngle);
+        showWin(chosen);
+        isSpinning = false;
+        document.getElementById('spinBtn').disabled = false;
+        animationId = null;
+        setTimeout(() => playTick(), 100);
+        setTimeout(() => playTick(), 200);
+      }
+    }
+
+    animationId = requestAnimationFrame(animateSpin);
+  }
+
+  drawWheel(0);
+
+  document.getElementById('spinBtn').addEventListener('click', spinWheel);
+
+  window.addEventListener('resize', () => drawWheel(currentRotation));
+
+  canvas.addEventListener('click', spinWheel);
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    spinWheel();
+  }, { passive: false });
+
+  console.log('🎡 Spin the Wheel ready!');
+</script>
+</body>
+</html>
